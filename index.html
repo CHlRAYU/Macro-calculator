@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Macro Calculator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid #e2e8f0;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            50% { transform: scale(1.05); opacity: 0.3; }
+            100% { transform: scale(0.95); opacity: 0.7; }
+        }
+        .animate-ring {
+            animation: pulse-ring 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+                    <i data-lucide="scan-line" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-display font-bold text-lg sm:text-xl tracking-tight text-slate-900 leading-none">
+                        NutriLens <span class="text-emerald-600">AI</span>
+                    </h1>
+                    <p class="text-[11px] text-slate-500 font-medium mt-0.5">Gemini Vision & Macro Analyzer</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    <span id="current-date-display">Today</span>
+                </div>
+                <button onclick="openGoalsModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium transition shadow-sm">
+                    <i data-lucide="target" class="w-4 h-4 text-emerald-400"></i>
+                    <span>Daily Goals</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notification Toast Banner (Replaces alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Main Content Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- Top Daily Summary Strip -->
+        <section class="mb-8">
+            <div class="glass-card rounded-2xl p-5 sm:p-6 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                    <div>
+                        <h2 class="font-display font-bold text-base sm:text-lg text-slate-900 flex items-center gap-2">
+                            <i data-lucide="pie-chart" class="w-5 h-5 text-emerald-600"></i>
+                            Daily Nutrition Progress
+                        </h2>
+                        <p class="text-xs text-slate-500">Cumulative macros from your logged meals today</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="calories-remaining-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            2,000 kcal remaining
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 4 Progress Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Calories -->
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="flex justify-between items-baseline mb-1.5">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Calories</span>
+                            <span class="text-xs font-medium text-slate-500"><span id="daily-cal-val" class="text-slate-900 font-bold text-sm">0</span> / <span id="goal-cal-val">2000</span> kcal</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div id="bar-cal" class="h-full bg-slate-800 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Protein -->
+                    <div class="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200/70">
+                        <div class="flex justify-between items-baseline mb-1.5">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Protein</span>
+                            <span class="text-xs font-medium text-slate-500"><span id="daily-pro-val" class="text-emerald-700 font-bold text-sm">0</span> / <span id="goal-pro-val">150</span>g</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-emerald-100 rounded-full overflow-hidden">
+                            <div id="bar-pro" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Carbs -->
+                    <div class="p-4 rounded-xl bg-amber-50/50 border border-amber-200/70">
+                        <div class="flex justify-between items-baseline mb-1.5">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-amber-700">Carbs</span>
+                            <span class="text-xs font-medium text-slate-500"><span id="daily-carb-val" class="text-amber-700 font-bold text-sm">0</span> / <span id="goal-carb-val">220</span>g</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-amber-100 rounded-full overflow-hidden">
+                            <div id="bar-carb" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Fats -->
+                    <div class="p-4 rounded-xl bg-rose-50/50 border border-rose-200/70">
+                        <div class="flex justify-between items-baseline mb-1.5">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-rose-700">Fats</span>
+                            <span class="text-xs font-medium text-slate-500"><span id="daily-fat-val" class="text-rose-700 font-bold text-sm">0</span> / <span id="goal-fat-val">65</span>g</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-rose-100 rounded-full overflow-hidden">
+                            <div id="bar-fat" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Two-Column Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            
+            <!-- Left Column: AI Analyzer & Results (7 cols on lg) -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- Input Card -->
+                <div class="glass-card rounded-2xl p-5 sm:p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="font-display font-bold text-lg text-slate-900 flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-5 h-5 text-emerald-600"></i>
+                            Analyze Meal with AI
+                        </h2>
+                        <span class="text-[11px] font-medium px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                            Text + Vision Enabled
+                        </span>
+                    </div>
+
+                    <!-- Textarea Input -->
+                    <div class="mb-4">
+                        <label for="meal-input" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
+                            Describe your meal or ingredients
+                        </label>
+                        <textarea 
+                            id="meal-input" 
+                            rows="3" 
+                            placeholder="e.g., 200g grilled chicken breast, 1 cup cooked basmati rice, 1 tbsp olive oil, and steamed broccoli..."
+                            class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition resize-none"
+                        ></textarea>
+                    </div>
+
+                    <!-- Sample Quick-Fill Prompts -->
+                    <div class="mb-5">
+                        <span class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                            Quick-fill examples:
+                        </span>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="fillSample('200g grilled chicken breast with 1 cup cooked basmati rice and steamed broccoli')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 hover:border-emerald-200 transition text-left">
+                                🍗 Chicken, Rice & Broccoli
+                            </button>
+                            <button type="button" onclick="fillSample('Paneer tikka wrap in whole wheat roti with mint chutney and 1 bowl curd')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 hover:border-emerald-200 transition text-left">
+                                🌯 Paneer Tikka Wrap & Curd
+                            </button>
+                            <button type="button" onclick="fillSample('3 scrambled eggs, 2 slices of sourdough toast with 10g butter, and a black coffee')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 hover:border-emerald-200 transition text-left">
+                                🍳 Eggs & Sourdough Toast
+                            </button>
+                            <button type="button" onclick="fillSample('1 scoop whey protein isolate in 250ml skimmed milk with 1 medium banana and 15g peanut butter')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 hover:border-emerald-200 transition text-left">
+                                🥤 Post-Workout Protein Shake
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Image Upload Dropzone / Preview -->
+                    <div class="mb-5">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
+                            Or upload / snap a meal photo (Optional)
+                        </label>
+                        
+                        <input type="file" id="meal-image-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                        
+                        <!-- Upload Trigger Box -->
+                        <div id="image-upload-box" onclick="document.getElementById('meal-image-input').click()" class="cursor-pointer border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50/70 hover:bg-emerald-50/30 rounded-xl p-4 transition flex flex-col sm:flex-row items-center justify-center gap-3 text-center sm:text-left">
+                            <div class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-emerald-600 shadow-sm shrink-0">
+                                <i data-lucide="camera" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-medium text-slate-700">Click to upload or take a photo of your plate</p>
+                                <p class="text-xs text-slate-400">Supports JPG, PNG, WEBP — AI detects foods & portion sizes</p>
+                            </div>
+                        </div>
+
+                        <!-- Uploaded Image Preview -->
+                        <div id="image-preview-container" class="hidden relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+                            <img id="image-preview" src="" alt="Uploaded meal preview" class="w-full max-h-60 object-contain mx-auto">
+                            <button type="button" onclick="clearUploadedImage()" class="absolute top-2.5 right-2.5 px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-rose-600 text-white text-xs font-medium backdrop-blur-sm flex items-center gap-1 transition">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i> Remove Photo
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <button id="analyze-btn" type="button" onclick="analyzeMeal()" class="flex-1 py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-sm shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition disabled:opacity-60 disabled:cursor-not-allowed">
+                            <i data-lucide="zap" class="w-4 h-4"></i>
+                            <span>Calculate Macros with AI</span>
+                        </button>
+                        <button type="button" onclick="resetAnalyzer()" class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm transition flex items-center justify-center gap-1.5">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            <span>Clear</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Loading State Card -->
+                <div id="loading-card" class="hidden glass-card rounded-2xl p-8 text-center shadow-sm">
+                    <div class="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 mx-auto mb-4 animate-ring">
+                        <i data-lucide="loader-2" class="w-7 h-7 animate-spin"></i>
+                    </div>
+                    <h3 class="font-display font-bold text-base text-slate-900 mb-1">Analyzing Ingredients & Portions...</h3>
+                    <p class="text-xs text-slate-500 max-w-md mx-auto">Gemini AI is breaking down each food item to estimate calories, protein, carbs, fats, and dietary fiber.</p>
+                </div>
+
+                <!-- Analysis Results Card -->
+                <div id="results-card" class="hidden glass-card rounded-2xl p-5 sm:p-6 shadow-sm border-emerald-200/80">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">AI Nutritional Breakdown</span>
+                            <h3 id="result-meal-title" class="font-display font-bold text-lg text-slate-900 mt-0.5">Analyzed Meal</h3>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <select id="meal-category-select" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none">
+                                <option value="Breakfast">🌅 Breakfast</option>
+                                <option value="Lunch" selected>☀️ Lunch</option>
+                                <option value="Dinner">🌙 Dinner</option>
+                                <option value="Snack">🍎 Snack</option>
+                            </select>
+                            <button type="button" onclick="logAnalyzedMeal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-xs font-semibold flex items-center gap-1.5 transition shadow-sm">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                <span>Log Meal</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Macro Donut + Totals Overview -->
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center py-5 border-b border-slate-200">
+                        <!-- SVG Donut Chart -->
+                        <div class="sm:col-span-5 flex flex-col items-center justify-center">
+                            <div class="relative w-36 h-36">
+                                <svg viewBox="0 0 36 36" class="w-full h-full -rotate-90">
+                                    <!-- Background Circle -->
+                                    <circle cx="18" cy="18" r="15.9155" fill="transparent" stroke="#e2e8f0" stroke-width="3.8"></circle>
+                                    <!-- Protein Segment (Emerald) -->
+                                    <circle id="donut-protein" cx="18" cy="18" r="15.9155" fill="transparent" stroke="#10b981" stroke-width="3.8" stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+                                    <!-- Carbs Segment (Amber) -->
+                                    <circle id="donut-carbs" cx="18" cy="18" r="15.9155" fill="transparent" stroke="#f59e0b" stroke-width="3.8" stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+                                    <!-- Fat Segment (Rose) -->
+                                    <circle id="donut-fat" cx="18" cy="18" r="15.9155" fill="transparent" stroke="#f43f5e" stroke-width="3.8" stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                                    <span id="res-total-cal" class="font-display font-extrabold text-xl text-slate-900 leading-none">0</span>
+                                    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-1">Total kcal</span>
+                                </div>
+                            </div>
+                            <!-- Macro Calorie Split Legend -->
+                            <div class="flex items-center gap-3 mt-3 text-[11px] font-medium text-slate-600">
+                                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span><span id="pct-pro">0%</span> P</span>
+                                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span><span id="pct-carb">0%</span> C</span>
+                                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span><span id="pct-fat">0%</span> F</span>
+                            </div>
+                        </div>
+
+                        <!-- 4 Macro Stat Boxes -->
+                        <div class="sm:col-span-7 grid grid-cols-2 gap-3">
+                            <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-100">
+                                <div class="text-xs font-medium text-emerald-700">Protein</div>
+                                <div class="font-display font-extrabold text-xl text-emerald-900 mt-0.5"><span id="res-total-pro">0</span>g</div>
+                                <div class="text-[11px] text-emerald-600/80 mt-0.5"><span id="res-cal-pro">0</span> kcal</div>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-100">
+                                <div class="text-xs font-medium text-amber-700">Carbohydrates</div>
+                                <div class="font-display font-extrabold text-xl text-amber-900 mt-0.5"><span id="res-total-carb">0</span>g</div>
+                                <div class="text-[11px] text-amber-600/80 mt-0.5"><span id="res-cal-carb">0</span> kcal</div>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-100">
+                                <div class="text-xs font-medium text-rose-700">Fats</div>
+                                <div class="font-display font-extrabold text-xl text-rose-900 mt-0.5"><span id="res-total-fat">0</span>g</div>
+                                <div class="text-[11px] text-rose-600/80 mt-0.5"><span id="res-cal-fat">0</span> kcal</div>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-100">
+                                <div class="text-xs font-medium text-indigo-700">Dietary Fiber</div>
+                                <div class="font-display font-extrabold text-xl text-indigo-900 mt-0.5"><span id="res-total-fiber">0</span>g</div>
+                                <div class="text-[11px] text-indigo-600/80 mt-0.5">Digestive health</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Itemized Food Breakdown -->
+                    <div class="pt-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Itemized Breakdown (Editable)</h4>
+                            <span class="text-[11px] text-slate-400">Adjust grams/macros before logging</span>
+                        </div>
+                        <div id="itemized-list" class="space-y-2.5">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+
+                    <!-- AI Nutrition Tip -->
+                    <div id="ai-insight-box" class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start gap-2.5">
+                        <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"></i>
+                        <p id="ai-insight-text" class="text-xs text-slate-600 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Daily Food Log Diary (5 cols on lg) -->
+            <div class="lg:col-span-5 space-y-6">
+                <div class="glass-card rounded-2xl p-5 sm:p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h2 class="font-display font-bold text-lg text-slate-900 flex items-center gap-2">
+                                <i data-lucide="book-open" class="w-5 h-5 text-emerald-600"></i>
+                                Today's Food Diary
+                            </h2>
+                            <p class="text-xs text-slate-500">Saved automatically in your browser</p>
+                        </div>
+                        <button id="clear-log-btn" onclick="clearDailyLog()" class="hidden text-xs font-medium text-rose-600 hover:text-rose-700 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition">
+                            Clear All
+                        </button>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="empty-log-state" class="py-10 px-4 text-center border-2 border-dashed border-slate-200 rounded-xl">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mx-auto mb-3">
+                            <i data-lucide="utensils" class="w-5 h-5"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700">No meals logged yet today</p>
+                        <p class="text-xs text-slate-400 mt-1 max-w-xs mx-auto">Analyze a meal on the left and click <strong>"Log Meal"</strong> to track your daily protein, carbs, and calories.</p>
+                    </div>
+
+                    <!-- Logged Meals Container -->
+                    <div id="daily-log-list" class="space-y-3 max-h-[620px] overflow-y-auto pr-1">
+                        <!-- Logged items injected here -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Daily Macro Goals Modal -->
+    <div id="goals-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+                <h3 class="font-display font-bold text-lg text-slate-900 flex items-center gap-2">
+                    <i data-lucide="target" class="w-5 h-5 text-emerald-600"></i>
+                    Customize Daily Targets
+                </h3>
+                <button onclick="closeGoalsModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <form onsubmit="saveGoals(event)" class="mt-4 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Daily Calories (kcal)</label>
+                    <input type="number" id="input-goal-cal" min="800" max="10000" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-emerald-700 uppercase tracking-wider mb-1">Protein (g)</label>
+                        <input type="number" id="input-goal-pro" min="20" max="600" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-amber-700 uppercase tracking-wider mb-1">Carbs (g)</label>
+                        <input type="number" id="input-goal-carb" min="10" max="1000" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-rose-700 uppercase tracking-wider mb-1">Fats (g)</label>
+                        <input type="number" id="input-goal-fat" min="10" max="400" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Preset Goal Templates -->
+                <div class="pt-1">
+                    <span class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Quick Presets:</span>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="applyGoalPreset(1650, 150, 140, 50)" class="py-2 px-2 rounded-lg bg-slate-100 hover:bg-emerald-50 text-xs font-medium text-slate-700 hover:text-emerald-700 border border-slate-200 transition">
+                            🔥 Fat Loss
+                        </button>
+                        <button type="button" onclick="applyGoalPreset(2100, 155, 225, 65)" class="py-2 px-2 rounded-lg bg-slate-100 hover:bg-emerald-50 text-xs font-medium text-slate-700 hover:text-emerald-700 border border-slate-200 transition">
+                            ⚖️ Maintenance
+                        </button>
+                        <button type="button" onclick="applyGoalPreset(2750, 185, 340, 75)" class="py-2 px-2 rounded-lg bg-slate-100 hover:bg-emerald-50 text-xs font-medium text-slate-700 hover:text-emerald-700 border border-slate-200 transition">
+                            💪 Muscle Gain
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeGoalsModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm">Save Targets</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Logged Meal Modal -->
+    <div id="edit-log-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+                <h3 class="font-display font-bold text-lg text-slate-900">Edit Logged Meal</h3>
+                <button onclick="closeEditLogModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveEditedLogItem(event)" class="mt-4 space-y-4">
+                <input type="hidden" id="edit-log-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Meal Name</label>
+                    <input type="text" id="edit-log-name" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Category</label>
+                        <select id="edit-log-category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none">
+                            <option value="Breakfast">Breakfast</option>
+                            <option value="Lunch">Lunch</option>
+                            <option value="Dinner">Dinner</option>
+                            <option value="Snack">Snack</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Calories (kcal)</label>
+                        <input type="number" step="1" id="edit-log-cal" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-emerald-700 uppercase tracking-wider mb-1">Protein (g)</label>
+                        <input type="number" step="0.1" id="edit-log-pro" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-amber-700 uppercase tracking-wider mb-1">Carbs (g)</label>
+                        <input type="number" step="0.1" id="edit-log-carb" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-rose-700 uppercase tracking-wider mb-1">Fats (g)</label>
+                        <input type="number" step="0.1" id="edit-log-fat" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeEditLogModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm">Update Meal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. STATE MANAGEMENT & LOCALSTORAGE
+        // ==========================================
+        const STORAGE_KEYS = {
+            GOALS: 'nutrilens_daily_goals_v1',
+            LOGS: 'nutrilens_daily_logs_v1'
+        };
+
+        let dailyGoals = {
+            calories: 2000,
+            protein: 150,
+            carbs: 220,
+            fat: 65
+        };
+
+        let dailyLogs = [];
+        let uploadedImageBase64 = null;
+        let uploadedImageMimeType = null;
+        let currentAnalyzedMeal = null;
+
+        // Initialize App on Load
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateDateHeader();
+            loadFromStorage();
+            renderGoalsUI();
+            renderDailyLogs();
+            autoSelectMealCategoryByTime();
+        });
+
+        function updateDateHeader() {
+            const options = { weekday: 'short', month: 'short', day: 'numeric' };
+            document.getElementById('current-date-display').textContent = new Date().toLocaleDateString('en-US', options);
+        }
+
+        function autoSelectMealCategoryByTime() {
+            const hour = new Date().getHours();
+            const select = document.getElementById('meal-category-select');
+            if (hour >= 5 && hour < 11) select.value = 'Breakfast';
+            else if (hour >= 11 && hour < 16) select.value = 'Lunch';
+            else if (hour >= 16 && hour < 22) select.value = 'Dinner';
+            else select.value = 'Snack';
+        }
+
+        function loadFromStorage() {
+            try {
+                const savedGoals = localStorage.getItem(STORAGE_KEYS.GOALS);
+                if (savedGoals) {
+                    dailyGoals = JSON.parse(savedGoals);
+                }
+                const savedLogs = localStorage.getItem(STORAGE_KEYS.LOGS);
+                if (savedLogs) {
+                    const parsed = JSON.parse(savedLogs);
+                    const todayKey = new Date().toISOString().split('T')[0];
+                    // Filter to today's date so each day starts fresh
+                    dailyLogs = parsed.filter(item => item.date === todayKey);
+                }
+            } catch (e) {
+                console.warn('Could not read from localStorage:', e);
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.GOALS, JSON.stringify(dailyGoals));
+                localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(dailyLogs));
+            } catch (e) {
+                console.warn('Could not write to localStorage:', e);
+            }
+        }
+
+        // ==========================================
+        // 2. TOAST NOTIFICATIONS (NO ALERT())
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const bgColors = {
+                success: 'bg-slate-900 text-white border-slate-700',
+                error: 'bg-rose-600 text-white border-rose-500',
+                info: 'bg-emerald-600 text-white border-emerald-500'
+            };
+
+            const icons = {
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${bgColors[type] || bgColors.success}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0"></i>
+                <span class="flex-1">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons({ root: toast });
+
+            // Animate in
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            // Remove after 3.5 seconds
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // ==========================================
+        // 3. MEAL INPUT & IMAGE HANDLING
+        // ==========================================
+        function fillSample(text) {
+            const input = document.getElementById('meal-input');
+            input.value = text;
+            input.focus();
+            showToast('Sample meal loaded! Click "Calculate Macros with AI".', 'info');
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                showToast('Please upload a valid image file (JPG, PNG, WEBP).', 'error');
+                return;
+            }
+
+            // Resize/compress image via canvas so payload stays fast & lightweight
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_DIM = 1024;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height && width > MAX_DIM) {
+                        height *= MAX_DIM / width;
+                        width = MAX_DIM;
+                    } else if (height > MAX_DIM) {
+                        width *= MAX_DIM / height;
+                        height = MAX_DIM;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    uploadedImageBase64 = compressedDataUrl.split(',')[1];
+                    uploadedImageMimeType = 'image/jpeg';
+
+                    document.getElementById('image-preview').src = compressedDataUrl;
+                    document.getElementById('image-upload-box').classList.add('hidden');
+                    document.getElementById('image-preview-container').classList.remove('hidden');
+                    showToast('Meal photo ready for AI vision analysis!', 'info');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearUploadedImage() {
+            uploadedImageBase64 = null;
+            uploadedImageMimeType = null;
+            document.getElementById('meal-image-input').value = '';
+            document.getElementById('image-preview').src = '';
+            document.getElementById('image-preview-container').classList.add('hidden');
+            document.getElementById('image-upload-box').classList.remove('hidden');
+        }
+
+        function resetAnalyzer() {
+            document.getElementById('meal-input').value = '';
+            clearUploadedImage();
+            document.getElementById('results-card').classList.add('hidden');
+            currentAnalyzedMeal = null;
+        }
+
+        // ==========================================
+        // 4. GEMINI API INTEGRATION (STRUCTURED JSON)
+        // ==========================================
+        async function fetchWithBackoff(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) {
+                        return await response.json();
+                    }
+                    if (response.status === 429 || response.status >= 500) {
+                        if (attempt < maxRetries) {
+                            await new Promise(res => setTimeout(res, delay));
+                            delay *= 2;
+                            continue;
+                        }
+                    }
+                    const errBody = await response.text();
+                    throw new Error(`API Error (${response.status}): ${errBody}`);
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function analyzeMeal() {
+            const textDescription = document.getElementById('meal-input').value.trim();
+            
+            if (!textDescription && !uploadedImageBase64) {
+                showToast('Please enter a meal description or upload a food photo first.', 'error');
+                return;
+            }
+
+            // UI Loading State
+            const analyzeBtn = document.getElementById('analyze-btn');
+            const loadingCard = document.getElementById('loading-card');
+            const resultsCard = document.getElementById('results-card');
+
+            analyzeBtn.disabled = true;
+            resultsCard.classList.add('hidden');
+            loadingCard.classList.remove('hidden');
+
+            try {
+                const apiKey = ""; // Canvas runtime injects API key automatically
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const systemInstruction = `You are an expert clinical nutritionist and food scientist. Analyze the user's meal (from text description, food photo, or both) and break down every individual food item with accurate USDA/Indian/global nutritional values. Estimate realistic standard portion sizes if exact weights aren't specified. Ensure calories align closely with Atwater factors (Protein*4 + Carbs*4 + Fat*9).`;
+
+                const userParts = [];
+                if (textDescription) {
+                    userParts.push({ text: `Analyze the nutritional macros for this meal: "${textDescription}"` });
+                } else {
+                    userParts.push({ text: "Identify all food items visible in this meal photo, estimate their portion sizes, and calculate detailed nutritional macros." });
+                }
+
+                if (uploadedImageBase64) {
+                    userParts.push({
+                        inlineData: {
+                            mimeType: uploadedImageMimeType,
+                            data: uploadedImageBase64
+                        }
+                    });
+                }
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: userParts
+                    }],
+                    systemInstruction: {
+                        parts: [{ text: systemInstruction }]
+                    },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                mealTitle: {
+                                    type: "STRING",
+                                    description: "A concise, appetizing title summarizing the whole meal."
+                                },
+                                nutritionTip: {
+                                    type: "STRING",
+                                    description: "A short, constructive 1-sentence nutritional insight about this meal's macro balance."
+                                },
+                                items: {
+                                    type: "ARRAY",
+                                    description: "List of individual food components identified in the meal.",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            name: { type: "STRING", description: "Name of the food item" },
+                                            portion: { type: "STRING", description: "Estimated quantity and weight (e.g., '150g' or '1 medium bowl (200g)')" },
+                                            calories: { type: "NUMBER", description: "Total kilocalories for this portion" },
+                                            protein: { type: "NUMBER", description: "Protein in grams" },
+                                            carbs: { type: "NUMBER", description: "Total carbohydrates in grams" },
+                                            fat: { type: "NUMBER", description: "Total fat in grams" },
+                                            fiber: { type: "NUMBER", description: "Dietary fiber in grams" }
+                                        },
+                                        required: ["name", "portion", "calories", "protein", "carbs", "fat", "fiber"]
+                                    }
+                                }
+                            },
+                            required: ["mealTitle", "nutritionTip", "items"]
+                        }
+                    }
+                };
+
+                const result = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawJsonText) {
+                    throw new Error("No nutritional data returned from Gemini AI.");
+                }
+
+                const parsedData = JSON.parse(rawJsonText);
+                currentAnalyzedMeal = parsedData;
+
+                renderAnalysisResults();
+                resultsCard.classList.remove('hidden');
+                resultsCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            } catch (error) {
+                console.error("Analysis failed:", error);
+                showToast("Failed to analyze meal. Please check your connection and try again.", "error");
+            } finally {
+                analyzeBtn.disabled = false;
+                loadingCard.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 5. RENDER ANALYSIS RESULTS & EDITABLE ITEMS
+        // ==========================================
+        function renderAnalysisResults() {
+            if (!currentAnalyzedMeal || !currentAnalyzedMeal.items) return;
+
+            document.getElementById('result-meal-title').textContent = currentAnalyzedMeal.mealTitle || 'Analyzed Meal';
+            document.getElementById('ai-insight-text').textContent = currentAnalyzedMeal.nutritionTip || 'Balanced macronutrients support sustained energy and recovery.';
+
+            // Render itemized editable list
+            const listContainer = document.getElementById('itemized-list');
+            listContainer.innerHTML = '';
+
+            currentAnalyzedMeal.items.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = 'p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 hover:border-slate-300 transition';
+                row.innerHTML = `
+                    <div class="flex items-start justify-between gap-2 mb-2.5">
+                        <div>
+                            <div class="font-semibold text-sm text-slate-900">${escapeHtml(item.name)}</div>
+                            <div class="text-xs text-slate-500">${escapeHtml(item.portion)}</div>
+                        </div>
+                        <button type="button" onclick="removeAnalyzedItem(${index})" title="Remove item" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2">
+                        <div class="bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+                            <label class="block text-[10px] font-semibold uppercase text-slate-400">Calories</label>
+                            <input type="number" step="1" min="0" value="${Math.round(item.calories)}" onchange="updateAnalyzedItemMacro(${index}, 'calories', this.value)" class="w-full text-xs font-bold text-slate-900 focus:outline-none">
+                        </div>
+                        <div class="bg-white px-2.5 py-1.5 rounded-lg border border-emerald-200/80">
+                            <label class="block text-[10px] font-semibold uppercase text-emerald-600">Protein (g)</label>
+                            <input type="number" step="0.1" min="0" value="${Number(item.protein).toFixed(1)}" onchange="updateAnalyzedItemMacro(${index}, 'protein', this.value)" class="w-full text-xs font-bold text-emerald-700 focus:outline-none">
+                        </div>
+                        <div class="bg-white px-2.5 py-1.5 rounded-lg border border-amber-200/80">
+                            <label class="block text-[10px] font-semibold uppercase text-amber-600">Carbs (g)</label>
+                            <input type="number" step="0.1" min="0" value="${Number(item.carbs).toFixed(1)}" onchange="updateAnalyzedItemMacro(${index}, 'carbs', this.value)" class="w-full text-xs font-bold text-amber-700 focus:outline-none">
+                        </div>
+                        <div class="bg-white px-2.5 py-1.5 rounded-lg border border-rose-200/80">
+                            <label class="block text-[10px] font-semibold uppercase text-rose-600">Fat (g)</label>
+                            <input type="number" step="0.1" min="0" value="${Number(item.fat).toFixed(1)}" onchange="updateAnalyzedItemMacro(${index}, 'fat', this.value)" class="w-full text-xs font-bold text-rose-700 focus:outline-none">
+                        </div>
+                    </div>
+                `;
+                listContainer.appendChild(row);
+            });
+
+            lucide.createIcons({ root: listContainer });
+            recalculateAnalysisTotals();
+        }
+
+        function updateAnalyzedItemMacro(index, field, newValue) {
+            const val = Math.max(0, parseFloat(newValue) || 0);
+            currentAnalyzedMeal.items[index][field] = val;
+            recalculateAnalysisTotals();
+        }
+
+        function removeAnalyzedItem(index) {
+            if (currentAnalyzedMeal.items.length <= 1) {
+                showToast('A meal must contain at least one food item.', 'error');
+                return;
+            }
+            currentAnalyzedMeal.items.splice(index, 1);
+            renderAnalysisResults();
+        }
+
+        function recalculateAnalysisTotals() {
+            let totalCal = 0, totalPro = 0, totalCarb = 0, totalFat = 0, totalFiber = 0;
+
+            currentAnalyzedMeal.items.forEach(item => {
+                totalCal += Number(item.calories) || 0;
+                totalPro += Number(item.protein) || 0;
+                totalCarb += Number(item.carbs) || 0;
+                totalFat += Number(item.fat) || 0;
+                totalFiber += Number(item.fiber) || 0;
+            });
+
+            // Update numeric cards
+            document.getElementById('res-total-cal').textContent = Math.round(totalCal);
+            document.getElementById('res-total-pro').textContent = totalPro.toFixed(1);
+            document.getElementById('res-total-carb').textContent = totalCarb.toFixed(1);
+            document.getElementById('res-total-fat').textContent = totalFat.toFixed(1);
+            document.getElementById('res-total-fiber').textContent = totalFiber.toFixed(1);
+
+            const proKcal = Math.round(totalPro * 4);
+            const carbKcal = Math.round(totalCarb * 4);
+            const fatKcal = Math.round(totalFat * 9);
+            const macroKcalSum = proKcal + carbKcal + fatKcal;
+
+            document.getElementById('res-cal-pro').textContent = proKcal;
+            document.getElementById('res-cal-carb').textContent = carbKcal;
+            document.getElementById('res-cal-fat').textContent = fatKcal;
+
+            // Update Donut Chart SVG
+            let pctPro = 0, pctCarb = 0, pctFat = 0;
+            if (macroKcalSum > 0) {
+                pctPro = Math.round((proKcal / macroKcalSum) * 100);
+                pctCarb = Math.round((carbKcal / macroKcalSum) * 100);
+                pctFat = Math.max(0, 100 - pctPro - pctCarb);
+            }
+
+            document.getElementById('pct-pro').textContent = `${pctPro}%`;
+            document.getElementById('pct-carb').textContent = `${pctCarb}%`;
+            document.getElementById('pct-fat').textContent = `${pctFat}%`;
+
+            const donutPro = document.getElementById('donut-protein');
+            const donutCarb = document.getElementById('donut-carbs');
+            const donutFat = document.getElementById('donut-fat');
+
+            donutPro.setAttribute('stroke-dasharray', `${pctPro} ${100 - pctPro}`);
+            donutPro.setAttribute('stroke-dashoffset', '0');
+
+            donutCarb.setAttribute('stroke-dasharray', `${pctCarb} ${100 - pctCarb}`);
+            donutCarb.setAttribute('stroke-dashoffset', `-${pctPro}`);
+
+            donutFat.setAttribute('stroke-dasharray', `${pctFat} ${100 - pctFat}`);
+            donutFat.setAttribute('stroke-dashoffset', `-${pctPro + pctCarb}`);
+        }
+
+        // ==========================================
+        // 6. DAILY FOOD LOG DIARY MANAGEMENT
+        // ==========================================
+        function logAnalyzedMeal() {
+            if (!currentAnalyzedMeal || !currentAnalyzedMeal.items.length) return;
+
+            let totalCal = 0, totalPro = 0, totalCarb = 0, totalFat = 0, totalFiber = 0;
+            currentAnalyzedMeal.items.forEach(item => {
+                totalCal += Number(item.calories) || 0;
+                totalPro += Number(item.protein) || 0;
+                totalCarb += Number(item.carbs) || 0;
+                totalFat += Number(item.fat) || 0;
+                totalFiber += Number(item.fiber) || 0;
+            });
+
+            const category = document.getElementById('meal-category-select').value;
+            const todayKey = new Date().toISOString().split('T')[0];
+
+            const logEntry = {
+                id: 'meal_' + Date.now(),
+                date: todayKey,
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                category: category,
+                name: currentAnalyzedMeal.mealTitle,
+                itemsSummary: currentAnalyzedMeal.items.map(i => `${i.name} (${i.portion})`).join(', '),
+                calories: Math.round(totalCal),
+                protein: Number(totalPro.toFixed(1)),
+                carbs: Number(totalCarb.toFixed(1)),
+                fat: Number(totalFat.toFixed(1)),
+                fiber: Number(totalFiber.toFixed(1))
+            };
+
+            dailyLogs.unshift(logEntry);
+            saveToStorage();
+            renderDailyLogs();
+            showToast(`Added "${logEntry.name}" to ${category}!`, 'success');
+        }
+
+        function renderDailyLogs() {
+            const listEl = document.getElementById('daily-log-list');
+            const emptyState = document.getElementById('empty-log-state');
+            const clearBtn = document.getElementById('clear-log-btn');
+
+            // Calculate cumulative totals
+            let sumCal = 0, sumPro = 0, sumCarb = 0, sumFat = 0;
+            dailyLogs.forEach(log => {
+                sumCal += log.calories;
+                sumPro += log.protein;
+                sumCarb += log.carbs;
+                sumFat += log.fat;
+            });
+
+            updateProgressBars(sumCal, sumPro, sumCarb, sumFat);
+
+            if (dailyLogs.length === 0) {
+                emptyState.classList.remove('hidden');
+                clearBtn.classList.add('hidden');
+                listEl.innerHTML = '';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            clearBtn.classList.remove('hidden');
+            listEl.innerHTML = '';
+
+            const categoryBadges = {
+                Breakfast: 'bg-amber-100 text-amber-800',
+                Lunch: 'bg-emerald-100 text-emerald-800',
+                Dinner: 'bg-indigo-100 text-indigo-800',
+                Snack: 'bg-rose-100 text-rose-800'
+            };
+
+            dailyLogs.forEach(log => {
+                const card = document.createElement('div');
+                card.className = 'p-4 rounded-xl bg-white border border-slate-200 hover:border-slate-300 shadow-sm transition group';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2 mb-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${categoryBadges[log.category] || 'bg-slate-100 text-slate-700'}">
+                                ${escapeHtml(log.category)}
+                            </span>
+                            <span class="text-[11px] text-slate-400">${escapeHtml(log.time)}</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="openEditLogModal('${log.id}')" title="Edit macros" class="p-1 text-slate-400 hover:text-emerald-600 rounded-lg transition">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="deleteLogItem('${log.id}')" title="Delete meal" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <h4 class="font-semibold text-sm text-slate-900 leading-snug">${escapeHtml(log.name)}</h4>
+                    <p class="text-[11px] text-slate-500 line-clamp-1 mt-0.5 mb-3">${escapeHtml(log.itemsSummary)}</p>
+                    <div class="flex items-center justify-between pt-2.5 border-t border-slate-100 text-xs">
+                        <span class="font-bold text-slate-900">${Math.round(log.calories)} kcal</span>
+                        <div class="flex items-center gap-2.5 font-medium">
+                            <span class="text-emerald-600">${log.protein}g P</span>
+                            <span class="text-amber-600">${log.carbs}g C</span>
+                            <span class="text-rose-600">${log.fat}g F</span>
+                        </div>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+
+            lucide.createIcons({ root: listEl });
+        }
+
+        function updateProgressBars(cal, pro, carb, fat) {
+            document.getElementById('daily-cal-val').textContent = Math.round(cal);
+            document.getElementById('daily-pro-val').textContent = pro.toFixed(1);
+            document.getElementById('daily-carb-val').textContent = carb.toFixed(1);
+            document.getElementById('daily-fat-val').textContent = fat.toFixed(1);
+
+            const pctCal = Math.min(100, (cal / dailyGoals.calories) * 100);
+            const pctPro = Math.min(100, (pro / dailyGoals.protein) * 100);
+            const pctCarb = Math.min(100, (carb / dailyGoals.carbs) * 100);
+            const pctFat = Math.min(100, (fat / dailyGoals.fat) * 100);
+
+            document.getElementById('bar-cal').style.width = `${pctCal}%`;
+            document.getElementById('bar-pro').style.width = `${pctPro}%`;
+            document.getElementById('bar-carb').style.width = `${pctCarb}%`;
+            document.getElementById('bar-fat').style.width = `${pctFat}%`;
+
+            const remaining = dailyGoals.calories - Math.round(cal);
+            const badge = document.getElementById('calories-remaining-badge');
+            if (remaining >= 0) {
+                badge.textContent = `${remaining.toLocaleString()} kcal remaining`;
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+            } else {
+                badge.textContent = `${Math.abs(remaining).toLocaleString()} kcal over target`;
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+            }
+        }
+
+        function deleteLogItem(id) {
+            dailyLogs = dailyLogs.filter(item => item.id !== id);
+            saveToStorage();
+            renderDailyLogs();
+            showToast('Meal removed from today\'s log.', 'info');
+        }
+
+        function clearDailyLog() {
+            dailyLogs = [];
+            saveToStorage();
+            renderDailyLogs();
+            showToast('Today\'s food log has been cleared.', 'info');
+        }
+
+        // ==========================================
+        // 7. GOALS & EDIT MODALS
+        // ==========================================
+        function renderGoalsUI() {
+            document.getElementById('goal-cal-val').textContent = dailyGoals.calories;
+            document.getElementById('goal-pro-val').textContent = dailyGoals.protein;
+            document.getElementById('goal-carb-val').textContent = dailyGoals.carbs;
+            document.getElementById('goal-fat-val').textContent = dailyGoals.fat;
+            renderDailyLogs();
+        }
+
+        function openGoalsModal() {
+            document.getElementById('input-goal-cal').value = dailyGoals.calories;
+            document.getElementById('input-goal-pro').value = dailyGoals.protein;
+            document.getElementById('input-goal-carb').value = dailyGoals.carbs;
+            document.getElementById('input-goal-fat').value = dailyGoals.fat;
+            document.getElementById('goals-modal').classList.remove('hidden');
+        }
+
+        function closeGoalsModal() {
+            document.getElementById('goals-modal').classList.add('hidden');
+        }
+
+        function applyGoalPreset(cal, pro, carb, fat) {
+            document.getElementById('input-goal-cal').value = cal;
+            document.getElementById('input-goal-pro').value = pro;
+            document.getElementById('input-goal-carb').value = carb;
+            document.getElementById('input-goal-fat').value = fat;
+        }
+
+        function saveGoals(event) {
+            event.preventDefault();
+            dailyGoals = {
+                calories: parseInt(document.getElementById('input-goal-cal').value, 10) || 2000,
+                protein: parseInt(document.getElementById('input-goal-pro').value, 10) || 150,
+                carbs: parseInt(document.getElementById('input-goal-carb').value, 10) || 220,
+                fat: parseInt(document.getElementById('input-goal-fat').value, 10) || 65
+            };
+            saveToStorage();
+            renderGoalsUI();
+            closeGoalsModal();
+            showToast('Daily macro targets updated!', 'success');
+        }
+
+        function openEditLogModal(id) {
+            const log = dailyLogs.find(item => item.id === id);
+            if (!log) return;
+
+            document.getElementById('edit-log-id').value = log.id;
+            document.getElementById('edit-log-name').value = log.name;
+            document.getElementById('edit-log-category').value = log.category;
+            document.getElementById('edit-log-cal').value = log.calories;
+            document.getElementById('edit-log-pro').value = log.protein;
+            document.getElementById('edit-log-carb').value = log.carbs;
+            document.getElementById('edit-log-fat').value = log.fat;
+
+            document.getElementById('edit-log-modal').classList.remove('hidden');
+        }
+
+        function closeEditLogModal() {
+            document.getElementById('edit-log-modal').classList.add('hidden');
+        }
+
+        function saveEditedLogItem(event) {
+            event.preventDefault();
+            const id = document.getElementById('edit-log-id').value;
+            const index = dailyLogs.findIndex(item => item.id === id);
+            if (index === -1) return;
+
+            dailyLogs[index].name = document.getElementById('edit-log-name').value.trim();
+            dailyLogs[index].category = document.getElementById('edit-log-category').value;
+            dailyLogs[index].calories = Math.round(parseFloat(document.getElementById('edit-log-cal').value) || 0);
+            dailyLogs[index].protein = Number((parseFloat(document.getElementById('edit-log-pro').value) || 0).toFixed(1));
+            dailyLogs[index].carbs = Number((parseFloat(document.getElementById('edit-log-carb').value) || 0).toFixed(1));
+            dailyLogs[index].fat = Number((parseFloat(document.getElementById('edit-log-fat').value) || 0).toFixed(1));
+
+            saveToStorage();
+            renderDailyLogs();
+            closeEditLogModal();
+            showToast('Logged meal updated!', 'success');
+        }
+
+        // Security helper for rendering user/AI text safely
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
